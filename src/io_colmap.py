@@ -3,8 +3,8 @@ import numpy as np
 def load_colmap_images(path):
     with open(path, 'r') as f:
         image_ids = []
-        t_cw = []
-        q_cw = []
+        t_wc = []
+        q_wc = []
         camera_ids = []
         timestamps = []
         
@@ -17,21 +17,21 @@ def load_colmap_images(path):
                 image_id = int(parts[0])
                 image_ids.append(image_id)
                 qw, qx, qy, qz = map(float, parts[1:5])
-                q_cw.append((qx, qy, qz, qw))
+                q_wc.append((qx, qy, qz, qw))
                 tx, ty, tz = map(float, parts[5:8])
-                t_cw.append((tx, ty, tz))
+                t_wc.append((tx, ty, tz))
                 camera_id = int(parts[8])
                 camera_ids.append(camera_id)
                 timestamp = float(parts[9].replace(".png", ""))
                 timestamps.append(timestamp)
 
     image_ids = np.array(image_ids)
-    t_cw = np.array(t_cw)
-    q_cw = np.array(q_cw)
+    t_wc = np.array(t_wc)
+    q_wc = np.array(q_wc)
     camera_ids = np.array(camera_ids)
     timestamps = np.array(timestamps)
 
     order = np.argsort(timestamps)
 
-    return (image_ids[order], t_cw[order], q_cw[order],
+    return (image_ids[order], t_wc[order], q_wc[order],
             camera_ids[order], timestamps[order])

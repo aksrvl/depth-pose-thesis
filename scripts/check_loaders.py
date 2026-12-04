@@ -2,6 +2,8 @@ import numpy as np
 import src.io_tum as io_tum
 import src.io_colmap as io_colmap
 import src.associate as associate
+import src.poses as poses
+from scipy.spatial.transform import Rotation
 
 timestamps, positions, quaternions = io_tum.load_groundtruth("data/raw/rgbd_dataset_freiburg1_xyz/groundtruth.txt")
 
@@ -39,3 +41,29 @@ i = 0
 print("First frame COLMAP ts:", image_timestamps[query_idx[i]])
 print("Matched GT ts:        ", timestamps[gt_idx[i]])
 print("Difference:           ", diffs[i])
+
+q_wc = colmap_quaternions[query_idx]
+t_wc = colmap_positions[query_idx]
+C_colmap = poses.camera_centers(q_wc, t_wc)
+C_gt = positions[gt_idx]
+
+print("\nCamera centers:")
+print("C_colmap shape:", C_colmap.shape, "C_gt shape:", C_gt.shape)
+
+R_wc = Rotation.from_quat(q_wc).as_matrix()
+print("R orthogonal:", np.allclose(R_wc @ R_wc.transpose(0, 2, 1), np.eye(3), atol=1e-6))
+dets = np.linalg.det(R_wc)
+print("det min/max:", dets.min(), dets.max())
+
+residual = np.einsum('nij,nj->ni', R_wc, C_colmap) + t_wc
+print("max |R*C + t|:", np.abs(residual).max())
+
+step_colmap = np.linalg.norm(np.diff(C_colmap, axis=0), axis=1)
+step_gt = np.linalg.norm(np.diff(C_gt, axis=0), axis=1)
+print(f"COLMAP step: mean = {step_colmap.mean():.4f}, max = {step_colmap.max():.4f}")
+print(f"GT step:     mean = {step_gt.mean():.4f}, max = {step_gt.max():.4f}")
+
+path_colmap = step_colmap.sum()
+path_gt = step_gt.sum()
+print(f"Path length COLMAP = {path_colmap:.3f}, GT = {path_gt:.3f}, ratio = {path_colmap / path_gt:.3f}")
+
